@@ -75,6 +75,18 @@ input:focus,select:focus,button:focus{outline:3px solid var(--gold);outline-offs
 .step legend b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ff3d5a,#ffd84a);color:#1a0f24;font-size:18px}
 .step legend+*{clear:both}
 .go{width:100%;min-height:54px;margin-top:12px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff3d5a,#ffb23d,#ffe94a);color:#1a0f24;font:inherit;font-size:19px;font-weight:800}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.upl{display:flex;justify-content:center;align-items:center;min-height:54px;border-radius:12px;border:2px dashed var(--gold);color:var(--gold);font-size:18px;font-weight:800;margin:8px 0;cursor:pointer}
+#photo:focus+.upl,.upl:focus-within{outline:3px solid var(--gold)}
+.ostat{font-size:15px;margin:6px 0;color:var(--ink)}
+.cvwrap{border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#cv{display:block;width:100%;height:auto;touch-action:manipulation}
+.tapg{font-size:16px;font-weight:800;color:var(--gold);margin:8px 0 0;min-height:1em}
+.obtn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.obtn button{min-height:48px;border-radius:10px;border:1px solid #3d3549;background:#241e2e;color:var(--ink);font:inherit;font-size:15px;font-weight:800}
+pre{white-space:pre-wrap;font-size:13px;color:var(--sub);background:#0f0c16;padding:8px;border-radius:8px}
+details summary{cursor:pointer;font-size:14px;color:var(--sub);margin-top:10px;min-height:32px}
+input.ocr{border:2px solid var(--gold);background:#2a2208}
 .stack{display:grid;gap:16px}
 .verdict{border:2px solid var(--gold);background:linear-gradient(135deg,#3a2a05,#17131f 55%)}
 .verdict .lead{color:var(--sub);font-size:15px;margin:0}
@@ -105,7 +117,21 @@ footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
 <div class="grid">
 <form class="card" id="f" autocomplete="off">
 <h2>ナビにそって入力</h2>
-<p class="note">①から順番に入れてください。分からない所は飛ばしてOK。入れるたびに右（スマホは下）の結果が自動で変わります。</p>
+<p class="note">⓪写メ（使わなくてもOK）→①から順番に入れてください。分からない所は飛ばしてOK。入れるたびに右（スマホは下）の結果が自動で変わります。</p>
+
+<fieldset class="step"><legend><b>0</b>写メから自動入力（使わなくてもOK）</legend>
+<p class="note">台の上のデータ表示機（数字とグラフ）の写真を選ぶと、数字を読み取って③に入れます。</p>
+<label class="upl" for="photo">📷 写真を撮る・選ぶ</label>
+<input type="file" id="photo" accept="image/*" class="vh">
+<p id="ocrStat" class="ostat" aria-live="polite"></p>
+<div id="ocrBox" hidden>
+<div class="cvwrap"><canvas id="cv"></canvas></div>
+<p id="tapGuide" class="tapg"></p>
+<div class="tapval" id="tickRow" hidden><label for="tickv">タップした目盛りの数字（枚）</label><input type="text" id="tickv" inputmode="numeric" placeholder="例 2000"></div>
+<div class="obtn"><button type="button" id="gBtn">グラフから今の差枚を読む</button><button type="button" id="rBtn">数字をもう一度読む</button></div>
+<details><summary>読み取った文字を見る</summary><pre id="ocrRaw"></pre></details>
+</div>
+</fieldset>
 
 <fieldset class="step"><legend><b>1</b>日にちと時間</legend>
 <label for="date">日にち</label>
@@ -435,6 +461,62 @@ function draw(){
   const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,X(i)+12),Wd-tw)+'px';tip.style.top='8px'};
  svg.onpointerleave=()=>{tip.style.display='none';svg.querySelectorAll('#cx,#cd').forEach(n=>n.setAttribute('visibility','hidden'))};
 }
+// ---- 写メ読み取り ----
+const cv=$('cv'),cx2=cv.getContext('2d');let img=null,tap=null,pts={};
+const stat=t=>$('ocrStat').textContent=t;
+function loadTess(){return window.Tesseract?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>ng(new Error('load'));document.head.appendChild(s)})}
+function drawImg(){if(!img)return;cv.width=img.w;cv.height=img.h;cx2.drawImage(img.el,0,0,img.w,img.h);
+ const mk=(y,c,t)=>{cx2.strokeStyle=c;cx2.lineWidth=Math.max(3,img.w/300);cx2.beginPath();cx2.moveTo(0,y);cx2.lineTo(img.w,y);cx2.stroke();cx2.fillStyle=c;cx2.font=`bold ${Math.round(img.w/22)}px sans-serif`;cx2.fillText(t,10,y-8)};
+ if(pts.zero!=null)mk(pts.zero,'#4aa8ff','0の線');if(pts.tick!=null)mk(pts.tick,'#7cf29c','目盛り');
+ if(pts.now){cx2.fillStyle='#ffd84a';cx2.beginPath();cx2.arc(pts.now.x,pts.now.y,Math.max(8,img.w/70),0,7);cx2.fill()}}
+$('photo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+ const u=URL.createObjectURL(f),el=new Image();el.onload=()=>{const sc=Math.min(1,1600/Math.max(el.width,el.height));img={el,w:Math.round(el.width*sc),h:Math.round(el.height*sc)};pts={};tap=null;$('tapGuide').textContent='';$('tickRow').hidden=true;$('ocrBox').hidden=false;drawImg();readNums()};el.onerror=()=>stat('この写真は開けませんでした。別の写真を選んでください。');el.src=u});
+function prep(){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const x=c.getContext('2d');x.drawImage(img.el,0,0,img.w,img.h);
+ const d=x.getImageData(0,0,img.w,img.h),a=d.data;let sum=0;for(let i=0;i<a.length;i+=4){const g=.3*a[i]+.59*a[i+1]+.11*a[i+2];a[i]=g;sum+=g}
+ const inv=sum/(a.length/4)<110;for(let i=0;i<a.length;i+=4){let g=a[i];if(inv)g=255-g;g=Math.max(0,Math.min(255,(g-128)*1.6+128));a[i]=a[i+1]=a[i+2]=g}
+ x.putImageData(d,0,0);return c}
+const z2h=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[，,]/g,'').replace(/(\d)[OoＯ]/g,'$10').replace(/[OoＯ](\d)/g,'0$1').replace(/(\d)[lI|](\d)/g,'$11$2');
+const KEYS={
+ b:/(BIG|BB|ＢＢ|ビッグ|BIGボーナス)/i,
+ r:/(REG|RB|ＲＢ|レギュラー|REGボーナス)/i,
+ g:/(総回転|総ゲーム|総スタート|累計スタート|累計回転|累計G|累計|総G|TOTAL|総数)/i,
+ h:/(^|[^累総計])(スタート|START|現在|最終|ハマリ|ハマり|回転数|G数)/i};
+function pick(lines){const out={};
+ for(const k of ['g','b','r','h']){
+  for(let i=0;i<lines.length&&out[k]==null;i++){const L=lines[i];const m=L.match(KEYS[k]);if(!m)continue;
+   if(k==='h'&&KEYS.g.test(L)&&!/(^|\s)(スタート|START|現在|最終)/i.test(L.replace(KEYS.g,'')))continue;
+   const after=L.slice(m.index+m[0].length).match(/\d{1,5}/);
+   if(after){out[k]=+after[0];continue}
+   const nx=(lines[i+1]||'').match(/\d{1,5}/);if(nx){out[k]=+nx[0];continue}
+   const before=L.slice(0,m.index).match(/(\d{1,5})\D*$/);if(before)out[k]=+before[1]}}
+ return out}
+async function readNums(){
+ stat('読み取り中…（最初の1回は準備に少し時間がかかります）');
+ try{await loadTess()}catch(e){stat('読み取り機能を読み込めませんでした。電波の良い所でもう一度お試しください。');return}
+ try{
+  const r=await Tesseract.recognize(prep(),'jpn+eng',{logger:m=>{if(m.status==='recognizing text')stat(`読み取り中… ${Math.round(m.progress*100)}%`);else if(/load|init/.test(m.status))stat('読み取りの準備中…')}});
+  const raw=z2h(r.data.text);$('ocrRaw').textContent=raw;
+  const lines=raw.split(/\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const v=pick(lines);let ok=[];
+  if(v.g!=null&&v.b!=null&&v.r!=null&&v.b+v.r>v.g)delete v.g;
+  if(v.h!=null&&v.g!=null&&v.h>v.g)delete v.h;
+  const map={g:'g',b:'b',r:'r',h:'h'},nm={g:'総回転数',b:'BIG',r:'REG',h:'ハマり'};
+  for(const k in map){if(v[k]!=null){$(map[k]).value=v[k];$(map[k]).classList.add('ocr');ok.push(`${nm[k]} ${v[k]}`)}}
+  stat(ok.length?`読み取りました：${ok.join('、')}。③の金色の欄が合っているか確認してください。${ok.length<4?'読めなかった所は手で入れてください。':''}`:'数字を見つけられませんでした。正面から、反射しないように撮り直すか、手で入力してください。');
+  run();
+ }catch(e){stat('読み取りに失敗しました。手で入力してください。')}}
+$('rBtn').addEventListener('click',()=>img&&readNums());
+['g','b','r','h','d'].forEach(k=>$(k).addEventListener('input',()=>$(k).classList.remove('ocr')));
+const guide=t=>$('tapGuide').textContent=t;
+$('gBtn').addEventListener('click',()=>{if(!img)return;pts={};drawImg();tap='zero';$('tickRow').hidden=true;guide('① グラフの「0」の横線をタップ');cv.scrollIntoView({block:'center'})});
+cv.addEventListener('click',e=>{if(!tap)return;const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*img.w/r.width,y=(e.clientY-r.top)*img.h/r.height;
+ if(tap==='zero'){pts.zero=y;tap='tick';guide('② 数字が書いてある目盛りの横線をタップ（例 +2000の線）')}
+ else if(tap==='tick'){pts.tick=y;tap='now';$('tickRow').hidden=false;guide('③ その目盛りの数字を下の欄に入れて、グラフの右端（今の点）をタップ')}
+ else if(tap==='now'){pts.now={x,y};const tv=parseInt(z2h($('tickv').value).replace(/[^0-9-]/g,''),10);
+  if(!tv){guide('目盛りの数字を入れてから、もう一度グラフの右端をタップしてください');drawImg();return}
+  const val=Math.round((pts.zero-y)/(pts.zero-pts.tick)*Math.abs(tv)*(pts.tick<pts.zero?1:-1)/10)*10;
+  $('d').value=val;$('d').classList.add('ocr');tap=null;guide(`今の差枚は 約${val>0?'+':''}${val.toLocaleString('ja-JP')}枚 と読みました（③に入れました）`);run()}
+ drawImg()});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 let tmr;$('f').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,150)});
 $('f').addEventListener('submit',e=>{e.preventDefault();run();document.querySelector('.verdict').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
