@@ -489,6 +489,10 @@ function pick(lines){const out={};
    if(after){out[k]=+after[0];continue}
    const nx=(lines[i+1]||'').match(/\d{1,5}/);if(nx){out[k]=+nx[0];continue}
    const before=L.slice(0,m.index).match(/(\d{1,5})\D*$/);if(before)out[k]=+before[1]}}
+ // 予備: 読めなかった所を残りの数字から推定
+ const used=new Set(Object.values(out));const rest=[];lines.forEach(L=>{(L.match(/\d{1,5}/g)||[]).forEach(n=>{n=+n;if(!used.has(n))rest.push({n,L})})});
+ if(out.g==null){const c=rest.filter(o=>o.n>=300).sort((a,b)=>b.n-a.n)[0];if(c){out.g=c.n;rest.splice(rest.indexOf(c),1)}}
+ if(out.h==null){const c=rest.find(o=>/[スタトSTARＳ]/.test(o.L)&&(out.g==null||o.n<out.g))||null;if(c)out.h=c.n}
  return out}
 async function readNums(){
  stat('読み取り中…（最初の1回は準備に少し時間がかかります）');
@@ -496,7 +500,7 @@ async function readNums(){
  try{
   const r=await Tesseract.recognize(prep(),'jpn+eng',{logger:m=>{if(m.status==='recognizing text')stat(`読み取り中… ${Math.round(m.progress*100)}%`);else if(/load|init/.test(m.status))stat('読み取りの準備中…')}});
   const raw=z2h(r.data.text);$('ocrRaw').textContent=raw;
-  const lines=raw.split(/\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const lines=raw.split(/\n/).map(s=>s.replace(/\s+/g,' ').replace(/([^\x00-\x7F])\s+(?=[^\x00-\x7F])/g,'$1').replace(/[ー—–-]{2,}/g,'ー').trim()).filter(Boolean);
   const v=pick(lines);let ok=[];
   if(v.g!=null&&v.b!=null&&v.r!=null&&v.b+v.r>v.g)delete v.g;
   if(v.h!=null&&v.g!=null&&v.h>v.g)delete v.h;
