@@ -70,6 +70,11 @@ input:focus,select:focus,button:focus{outline:3px solid var(--gold);outline-offs
 #tip{position:absolute;pointer-events:none;background:#0f0c16;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;display:none;max-width:230px;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sub);margin-top:6px}
 .legend i{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.step{border:0;margin:0 0 6px;padding:12px 0 14px;border-top:1px solid var(--line)}
+.step legend{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;padding:0;float:left;width:100%;margin-bottom:4px}
+.step legend b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ff3d5a,#ffd84a);color:#1a0f24;font-size:18px}
+.step legend+*{clear:both}
+.go{width:100%;min-height:54px;margin-top:12px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff3d5a,#ffb23d,#ffe94a);color:#1a0f24;font:inherit;font-size:19px;font-weight:800}
 .stack{display:grid;gap:16px}
 .verdict{border:2px solid var(--gold);background:linear-gradient(135deg,#3a2a05,#17131f 55%)}
 .verdict .lead{color:var(--sub);font-size:15px;margin:0}
@@ -99,10 +104,26 @@ footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
 <main class="wrap">
 <div class="grid">
 <form class="card" id="f" autocomplete="off">
-<h2>台のデータを入力</h2>
+<h2>ナビにそって入力</h2>
+<p class="note">①から順番に入れてください。分からない所は飛ばしてOK。入れるたびに右（スマホは下）の結果が自動で変わります。</p>
+
+<fieldset class="step"><legend><b>1</b>日にちと時間</legend>
 <label for="date">日にち</label>
 <input type="date" id="date">
 <p class="note" id="daynote"></p>
+<div class="row2">
+<div><label for="now">今の時刻</label><input type="time" id="now"></div>
+<div><label for="close">閉店時刻</label><input type="time" id="close" value="22:45"></div>
+</div>
+</fieldset>
+
+<fieldset class="step"><legend><b>2</b>お店と日の強さ</legend>
+<label for="shop">お店のタイプ</label>
+<select id="shop">
+<option value="normal">普通の店</option>
+<option value="strong">ジャグラーに力を入れている店</option>
+<option value="weak">回収が厳しい店</option>
+</select>
 <label for="kind">日の強さ</label>
 <select id="kind">
 <option value="auto">日付から自動で判定</option>
@@ -111,43 +132,47 @@ footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
 <option value="event">特定日（5のつく日・ゾロ目・イベント日）</option>
 </select>
 <label class="chk"><input type="checkbox" id="myday"> この店の特定日（店独自の数字の日など）</label>
-<label for="shop">お店のタイプ</label>
-<select id="shop">
-<option value="normal">普通の店</option>
-<option value="strong">ジャグラーに力を入れている店</option>
-<option value="weak">回収が厳しい店</option>
-</select>
-<div class="row2">
-<div><label for="now">今の時刻</label><input type="time" id="now"></div>
-<div><label for="close">閉店時刻</label><input type="time" id="close" value="22:45"></div>
-</div>
-<label>前日までのこの台の差枚（分かる日だけ）</label>
-<div class="prow"><span>前日</span><div class="pm"><button type="button" data-t="p1" aria-label="前日のプラスとマイナスを切り替え">+/−</button><input type="text" id="p1" inputmode="numeric" placeholder="例 -500" aria-label="前日の差枚"></div></div>
-<div class="prow"><span>2日前</span><div class="pm"><button type="button" data-t="p2" aria-label="2日前のプラスとマイナスを切り替え">+/−</button><input type="text" id="p2" inputmode="numeric" placeholder="例 -500" aria-label="2日前の差枚"></div></div>
-<div class="prow"><span>3日前</span><div class="pm"><button type="button" data-t="p3" aria-label="3日前のプラスとマイナスを切り替え">+/−</button><input type="text" id="p3" inputmode="numeric" placeholder="例 -500" aria-label="3日前の差枚"></div></div>
-<p class="note" id="histnote">データサイト（みんレポ等）の差枚を入れると精度が上がります。マイナスは「+/−」ボタンで切り替え。</p>
-<p class="ck">今日のホールのようす（当てはまるものにチェック）</p>
-<label class="chk"><input type="checkbox" id="others"> 同じ機種のほかの台も合算・REGが良い台が多い</label>
-<label class="chk"><input type="checkbox" id="regs"> ジャグラー島に朝から常連さんが多い</label>
-<label class="chk"><input type="checkbox" id="recent"> この店は最近の特定日に高設定っぽい台を出している</label>
-<label class="chk"><input type="checkbox" id="kado"> 角台（島の端の台）</label>
+</fieldset>
+
+<fieldset class="step"><legend><b>3</b>機種と台のデータ</legend>
 <label for="mach">機種</label>
 <select id="mach"></select>
 <div class="row2">
 <div><label for="g">総回転数（G）</label><input type="number" id="g" inputmode="numeric" min="0" value="3000"></div>
-<div><label for="h">現在のハマり（G）</label><input type="number" id="h" inputmode="numeric" min="0" value="80"></div>
+<div><label for="h">今のハマり（G）</label><input type="number" id="h" inputmode="numeric" min="0" value="80"></div>
 </div>
 <div class="row2">
 <div><label for="b">BIG回数</label><input type="number" id="b" inputmode="numeric" min="0" value="12"></div>
 <div><label for="r">REG回数</label><input type="number" id="r" inputmode="numeric" min="0" value="14"></div>
 </div>
-<div class="row2">
-<div><label for="d">今の差枚（分かれば）</label><div class="pm"><button type="button" data-t="d" aria-label="プラスとマイナスを切り替え">+/−</button><input type="text" id="d" inputmode="numeric" value="0"></div></div>
-<div><label for="plan">グラフの長さ</label><select id="plan"><option value="close" selected>閉店まで</option><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option></select></div>
-</div>
-<p class="note">総回転数は今のハマり分も含めたデータカウンターの数字を入れてください。入力は自動で計算され、このスマホ・PCに記憶されます。</p>
+<label for="d">今の差枚（分かれば）</label>
+<div class="pm"><button type="button" data-t="d" aria-label="今の差枚のプラスとマイナスを切り替え">+/−</button><input type="text" id="d" inputmode="numeric" value="0"></div>
+<p class="note">総回転数は、今のハマり分も含めたデータカウンターの数字です。</p>
+</fieldset>
+
+<fieldset class="step"><legend><b>4</b>前日までのこの台</legend>
+<div class="prow"><span>前日</span><div class="pm"><button type="button" data-t="p1" aria-label="前日のプラスとマイナスを切り替え">+/−</button><input type="text" id="p1" inputmode="numeric" placeholder="差枚 例 -500" aria-label="前日の差枚"></div></div>
+<div class="prow"><span>2日前</span><div class="pm"><button type="button" data-t="p2" aria-label="2日前のプラスとマイナスを切り替え">+/−</button><input type="text" id="p2" inputmode="numeric" placeholder="差枚 例 -500" aria-label="2日前の差枚"></div></div>
+<div class="prow"><span>3日前</span><div class="pm"><button type="button" data-t="p3" aria-label="3日前のプラスとマイナスを切り替え">+/−</button><input type="text" id="p3" inputmode="numeric" placeholder="差枚 例 -500" aria-label="3日前の差枚"></div></div>
+<p class="note" id="histnote">分かる日だけでOK。データサイト（みんレポ等）の差枚を入れると精度が上がります。マイナスは「+/−」ボタンで切り替え。</p>
+</fieldset>
+
+<fieldset class="step"><legend><b>5</b>今日のホールのようす</legend>
+<p class="note">当てはまるものにチェック。</p>
+<label class="chk"><input type="checkbox" id="others"> 同じ機種のほかの台も合算・REGが良い台が多い</label>
+<label class="chk"><input type="checkbox" id="regs"> ジャグラー島に朝から常連さんが多い</label>
+<label class="chk"><input type="checkbox" id="recent"> この店は最近の特定日に高設定っぽい台を出している</label>
+<label class="chk"><input type="checkbox" id="kado"> 角台（島の端の台）</label>
+</fieldset>
+
+<fieldset class="step"><legend><b>6</b>結果を見る</legend>
+<label for="plan">差枚グラフの長さ</label>
+<select id="plan"><option value="close" selected>閉店まで</option><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option></select>
 <div id="err" role="alert"></div>
+<button type="submit" class="go">判定を見る ▶</button>
+</fieldset>
 </form>
+
 
 <div class="stack">
 <section class="card verdict" aria-live="polite">
@@ -412,7 +437,7 @@ function draw(){
 }
 const ro=new ResizeObserver(draw);ro.observe(svg);
 let tmr;$('f').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,150)});
-$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('submit',e=>{e.preventDefault();run();document.querySelector('.verdict').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 document.querySelectorAll('.pm button').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.t);const v=el.value.trim();el.value=v.startsWith('-')?v.slice(1):'-'+(v||'');run()}));
 run();
 }
