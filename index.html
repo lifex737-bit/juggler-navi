@@ -22,7 +22,8 @@ header{padding:22px 16px 18px;background:radial-gradient(120% 140% at 50% -20%,#
 .wrap{max-width:1100px;margin:0 auto}
 header .wrap{display:flex;gap:16px;align-items:center}
 header .logo{flex:none;width:72px;height:72px;border-radius:50%}
-h1{margin:0;font-size:clamp(28px,6vw,46px);line-height:1.05;background:linear-gradient(90deg,#ff6b81,#ffd84a,#7cf29c,#6cc3ff,#c08bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 span{display:block;white-space:nowrap}
+h1{margin:0;font-size:clamp(24px,7vw,46px);line-height:1.05;background:linear-gradient(90deg,#ff6b81,#ffd84a,#7cf29c,#6cc3ff,#c08bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 header p{margin:6px 0 0;color:var(--sub);font-size:15px}
 main{padding:16px}
 .grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
@@ -31,11 +32,14 @@ main{padding:16px}
 h2{font-size:22px;line-height:1.2;margin:0 0 12px}
 label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 input,select{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#0f0c16;border:1px solid #3d3549;border-radius:10px;padding:10px 12px;min-height:46px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
 input:focus,select:focus,button:focus{outline:3px solid var(--gold);outline-offset:1px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .note{font-size:13px;color:var(--sub);margin:4px 0 0}
 .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
-.pm{display:flex;gap:4px}.pm button{flex:none;width:40px;min-height:46px;border-radius:10px;border:1px solid #3d3549;background:#241e2e;color:var(--gold);font:inherit;font-size:20px;font-weight:800}
+.pm{display:flex;gap:4px}.prow{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}.prow span{font-size:15px}
+.pm button{flex:none;width:52px;font-size:16px!important;min-height:46px;border-radius:10px;border:1px solid #3d3549;background:#241e2e;color:var(--gold);font:inherit;font-size:20px;font-weight:800}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ck{margin:14px 0 0;font-size:14px;color:var(--gold)}
 .chk input{width:22px;height:22px;min-height:0}
@@ -89,7 +93,7 @@ footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
 <body>
 <header><div class="wrap">
 <img src="logo.png" alt="ジャグラーの刻 アイコン" width="72" height="72" class="logo">
-<div><h1>ジャグラーの刻　当たり予測ナビ</h1><p>台のデータを入れると、設定の見込み・次のボーナスまでの目安・これからの差枚の波を計算します。</p></div>
+<div><h1><span>ジャグラーの刻</span><span>当たり予測ナビ</span></h1><p>台のデータを入れると、設定の見込み・次のボーナスまでの目安・これからの差枚の波を計算します。</p></div>
 </div></header>
 
 <main class="wrap">
@@ -118,12 +122,10 @@ footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
 <div><label for="close">閉店時刻</label><input type="time" id="close" value="22:45"></div>
 </div>
 <label>前日までのこの台の差枚（分かる日だけ）</label>
-<div class="row3">
-<div><div class="pm"><button type="button" data-t="p1" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="p1" inputmode="numeric" placeholder="前日" aria-label="前日の差枚"></div><span class="note">前日</span></div>
-<div><div class="pm"><button type="button" data-t="p2" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="p2" inputmode="numeric" placeholder="2日前" aria-label="2日前の差枚"></div><span class="note">2日前</span></div>
-<div><div class="pm"><button type="button" data-t="p3" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="p3" inputmode="numeric" placeholder="3日前" aria-label="3日前の差枚"></div><span class="note">3日前</span></div>
-</div>
-<p class="note" id="histnote">データサイト（みんレポ等）の差枚を入れると精度が上がります。マイナスは「±」ボタンで切り替え。</p>
+<div class="prow"><span>前日</span><div class="pm"><button type="button" data-t="p1" aria-label="前日のプラスとマイナスを切り替え">+/−</button><input type="text" id="p1" inputmode="numeric" placeholder="例 -500" aria-label="前日の差枚"></div></div>
+<div class="prow"><span>2日前</span><div class="pm"><button type="button" data-t="p2" aria-label="2日前のプラスとマイナスを切り替え">+/−</button><input type="text" id="p2" inputmode="numeric" placeholder="例 -500" aria-label="2日前の差枚"></div></div>
+<div class="prow"><span>3日前</span><div class="pm"><button type="button" data-t="p3" aria-label="3日前のプラスとマイナスを切り替え">+/−</button><input type="text" id="p3" inputmode="numeric" placeholder="例 -500" aria-label="3日前の差枚"></div></div>
+<p class="note" id="histnote">データサイト（みんレポ等）の差枚を入れると精度が上がります。マイナスは「+/−」ボタンで切り替え。</p>
 <p class="ck">今日のホールのようす（当てはまるものにチェック）</p>
 <label class="chk"><input type="checkbox" id="others"> 同じ機種のほかの台も合算・REGが良い台が多い</label>
 <label class="chk"><input type="checkbox" id="regs"> ジャグラー島に朝から常連さんが多い</label>
@@ -140,7 +142,7 @@ footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
 <div><label for="r">REG回数</label><input type="number" id="r" inputmode="numeric" min="0" value="14"></div>
 </div>
 <div class="row2">
-<div><label for="d">今の差枚（分かれば）</label><div class="pm"><button type="button" data-t="d" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="d" inputmode="numeric" value="0"></div></div>
+<div><label for="d">今の差枚（分かれば）</label><div class="pm"><button type="button" data-t="d" aria-label="プラスとマイナスを切り替え">+/−</button><input type="text" id="d" inputmode="numeric" value="0"></div></div>
 <div><label for="plan">グラフの長さ</label><select id="plan"><option value="close" selected>閉店まで</option><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option></select></div>
 </div>
 <p class="note">総回転数は今のハマり分も含めたデータカウンターの数字を入れてください。入力は自動で計算され、このスマホ・PCに記憶されます。</p>
