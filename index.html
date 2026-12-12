@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ジャグラー当たり予想ナビ</title>
+<meta name="claude:search" content="ジャグラーの台データ（日付・機種・総回転数・BIG・REG・現在のハマりゲーム数）を入れると、設定の見込み、次のボーナスまでのゲーム数の目安、これからの差枚グラフの波の予想を出す計算ツール。黒いスロット筐体風の画面に、レインボーの光る見出しと差枚の帯グラフ。設定推測ツール、ボーナス確率計算機。">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="当たりナビ">
+<meta name="theme-color" content="#0c0a14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a14;--panel:#17131f;--line:#2e2838;--ink:#f4f1fa;--sub:#a9a1b8;--gold:#ffd84a;--red:#ff3d5a;--blue:#4aa8ff;--band1:rgba(255,216,74,.18);--band2:rgba(255,216,74,.36)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;font-weight:500;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400}
+header{padding:22px 16px 18px;background:radial-gradient(120% 140% at 50% -20%,#3a1458 0%,#0c0a14 60%);border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#ff3d5a,#ffb23d,#ffe94a,#4ade80,#4aa8ff,#a35cff) 1}
+.wrap{max-width:1100px;margin:0 auto}
+header .wrap{display:flex;gap:16px;align-items:center}
+header svg{flex:none;width:72px;height:72px}
+h1{margin:0;font-size:clamp(28px,6vw,46px);line-height:1.05;background:linear-gradient(90deg,#ff6b81,#ffd84a,#7cf29c,#6cc3ff,#c08bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:6px 0 0;color:var(--sub);font-size:15px}
+main{padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#0f0c16;border:1px solid #3d3549;border-radius:10px;padding:10px 12px;min-height:46px}
+input:focus,select:focus,button:focus{outline:3px solid var(--gold);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.note{font-size:13px;color:var(--sub);margin:4px 0 0}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
+.pm{display:flex;gap:4px}.pm button{flex:none;width:40px;min-height:46px;border-radius:10px;border:1px solid #3d3549;background:#241e2e;color:var(--gold);font:inherit;font-size:20px;font-weight:800}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ck{margin:14px 0 0;font-size:14px;color:var(--gold)}
+.chk input{width:22px;height:22px;min-height:0}
+#err{color:var(--red);font-weight:800;margin-top:10px;min-height:1em}
+.hero{background:linear-gradient(135deg,#2a0f3d,#120e1c 60%);border:2px solid #5a2a7a}
+.hero .lead{color:var(--sub);font-size:15px;margin:0}
+.big{font-size:clamp(34px,8vw,58px);line-height:1.05;color:var(--gold);margin:6px 0}
+.big small{font-size:.42em;color:var(--ink)}
+.q{display:grid;grid-template-columns:5.5em minmax(0,1fr) 7.5em;gap:8px;align-items:center;margin:8px 0;font-size:15px}
+.bar{height:22px;background:#241e2e;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:0 6px 6px 0;background:linear-gradient(90deg,#ff3d5a,#ffb23d,#ffe94a)}
+.q b{text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:#241e2e;border-radius:999px;padding:6px 12px;font-size:14px}
+.chip b{color:var(--gold)}
+.set{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3.6em;gap:8px;align-items:center;margin:7px 0;font-size:15px}
+.set .bar{height:24px;position:relative}
+.set .bar i{background:linear-gradient(90deg,#4aa8ff,#a35cff)}
+.set .bar u{position:absolute;top:0;bottom:0;border-right:2px dashed #e9e4f2;opacity:.75}
+.set.hi .bar i{background:linear-gradient(90deg,#ff3d5a,#ffd84a)}
+.set b{text-align:right;font-variant-numeric:tabular-nums}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.kpi div{background:#0f0c16;border-radius:10px;padding:10px 12px}
+.kpi span{display:block;font-size:13px;color:var(--sub)}
+.kpi strong{font-size:24px;font-variant-numeric:tabular-nums}
+.chartbox{position:relative}
+#chart{width:100%;height:320px;display:block;touch-action:pan-y}
+#tip{position:absolute;pointer-events:none;background:#0f0c16;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;display:none;max-width:230px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.stack{display:grid;gap:16px}
+.verdict{border:2px solid var(--gold);background:linear-gradient(135deg,#3a2a05,#17131f 55%)}
+.verdict .lead{color:var(--sub);font-size:15px;margin:0}
+.vrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.money{background:#0f0c16;border-radius:12px;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.money strong{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(30px,7vw,46px);color:#fff;line-height:1.1}
+.money span{font-size:15px;color:var(--sub)}
+#vText{font-size:16px;margin:10px 0}
+.fac{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.fac em{font-style:normal;font-weight:800}
+.comment{background:#0f0c16;border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px;margin:6px 0 10px}
+.comment b{color:var(--gold)}.comment p{margin:4px 0 0;font-size:15px;line-height:1.75}
+.up{color:#7cf29c}.dn{color:#ff8a9c}.eq{color:var(--sub)}
+.how p,.how li{font-size:15px}
+.how ol{padding-left:1.3em;margin:6px 0}
+.how strong{color:var(--gold)}
+footer{padding:20px 16px 36px;color:var(--sub);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rb" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ff3d5a"/><stop offset=".3" stop-color="#ffd84a"/><stop offset=".55" stop-color="#4ade80"/><stop offset=".8" stop-color="#4aa8ff"/><stop offset="1" stop-color="#a35cff"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#fff6b0"/><stop offset=".6" stop-color="#ffb23d"/><stop offset="1" stop-color="#ff3d5a"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#rb)"/><circle cx="50" cy="50" r="38" fill="#120e1c"/><circle cx="50" cy="50" r="30" fill="url(#gl)"/><text x="50" y="58" text-anchor="middle" font-family="Dela Gothic One" font-size="22" fill="#2a0f3d">GOGO!</text></svg>
+<div><h1>ジャグラー当たり予想ナビ</h1><p>台のデータを入れると、設定の見込み・次のボーナスまでの目安・これからの差枚の波を計算します。</p></div>
+</div></header>
+
+<main class="wrap">
+<div class="grid">
+<form class="card" id="f" autocomplete="off">
+<h2>台のデータを入力</h2>
+<label for="date">日にち</label>
+<input type="date" id="date">
+<p class="note" id="daynote"></p>
+<label for="kind">日の強さ</label>
+<select id="kind">
+<option value="auto">日付から自動で判定</option>
+<option value="normal">普通の日</option>
+<option value="weekend">週末（土日・祝日）</option>
+<option value="event">特定日（5のつく日・ゾロ目・イベント日）</option>
+</select>
+<label class="chk"><input type="checkbox" id="myday"> この店の特定日（店独自の数字の日など）</label>
+<label for="shop">お店のタイプ</label>
+<select id="shop">
+<option value="normal">普通の店</option>
+<option value="strong">ジャグラーに力を入れている店</option>
+<option value="weak">回収が厳しい店</option>
+</select>
+<div class="row2">
+<div><label for="now">今の時刻</label><input type="time" id="now"></div>
+<div><label for="close">閉店時刻</label><input type="time" id="close" value="22:45"></div>
+</div>
+<label>前日までのこの台の差枚（分かる日だけ）</label>
+<div class="row3">
+<div><div class="pm"><button type="button" data-t="p1" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="p1" inputmode="numeric" placeholder="前日" aria-label="前日の差枚"></div><span class="note">前日</span></div>
+<div><div class="pm"><button type="button" data-t="p2" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="p2" inputmode="numeric" placeholder="2日前" aria-label="2日前の差枚"></div><span class="note">2日前</span></div>
+<div><div class="pm"><button type="button" data-t="p3" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="p3" inputmode="numeric" placeholder="3日前" aria-label="3日前の差枚"></div><span class="note">3日前</span></div>
+</div>
+<p class="note" id="histnote">データサイト（みんレポ等）の差枚を入れると精度が上がります。マイナスは「±」ボタンで切り替え。</p>
+<p class="ck">今日のホールのようす（当てはまるものにチェック）</p>
+<label class="chk"><input type="checkbox" id="others"> 同じ機種のほかの台も合算・REGが良い台が多い</label>
+<label class="chk"><input type="checkbox" id="regs"> ジャグラー島に朝から常連さんが多い</label>
+<label class="chk"><input type="checkbox" id="recent"> この店は最近の特定日に高設定っぽい台を出している</label>
+<label class="chk"><input type="checkbox" id="kado"> 角台（島の端の台）</label>
+<label for="mach">機種</label>
+<select id="mach"></select>
+<div class="row2">
+<div><label for="g">総回転数（G）</label><input type="number" id="g" inputmode="numeric" min="0" value="3000"></div>
+<div><label for="h">現在のハマり（G）</label><input type="number" id="h" inputmode="numeric" min="0" value="80"></div>
+</div>
+<div class="row2">
+<div><label for="b">BIG回数</label><input type="number" id="b" inputmode="numeric" min="0" value="12"></div>
+<div><label for="r">REG回数</label><input type="number" id="r" inputmode="numeric" min="0" value="14"></div>
+</div>
+<div class="row2">
+<div><label for="d">今の差枚（分かれば）</label><div class="pm"><button type="button" data-t="d" aria-label="プラスとマイナスを切り替え">±</button><input type="text" id="d" inputmode="numeric" value="0"></div></div>
+<div><label for="plan">グラフの長さ</label><select id="plan"><option value="close" selected>閉店まで</option><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option></select></div>
+</div>
+<p class="note">総回転数は今のハマり分も含めたデータカウンターの数字を入れてください。入力は自動で計算され、このスマホ・PCに記憶されます。</p>
+<div id="err" role="alert"></div>
+</form>
+
+<div class="stack">
+<section class="card verdict" aria-live="polite">
+<p class="lead">総合判定</p>
+<div class="vrow"><div class="big" id="vBig">–</div><div class="money"><span>投資は</span><strong id="vMoney">–</strong><span id="vMoneySub"></span></div></div>
+<p id="vText"></p>
+<div class="comment"><b>寸評（なぜこの評価？）</b><div id="vWhy"></div></div>
+<div id="factors"></div>
+</section>
+
+<section class="card hero">
+<p class="lead" id="heroLead">次のボーナスの目安</p>
+<div class="big" id="heroBig">–</div>
+<p class="lead" id="heroSub"></p>
+<div id="qs"></div>
+<div class="chips" id="chips"></div>
+</section>
+
+<section class="card">
+<h2 id="setTitle">設定の見込み</h2>
+<div id="sets"></div>
+<p class="note">色の棒＝台のデータを入れた後の見込み。点線＝台のデータを入れる前（お店・日・前日までの状況だけ）の見込み。</p>
+</section>
+
+<section class="card">
+<h2 id="waveTitle">これからの差枚の波（予想）</h2>
+<div class="kpi" id="kpi"></div>
+<div class="chartbox"><svg id="chart" role="img" aria-label="これからの差枚の予想グラフ"></svg><div id="tip"></div></div>
+<div class="legend"><span><i style="background:var(--gold)"></i>真ん中の予想（中央値）</span><span><i style="background:var(--band2)"></i>半分（50%）がこの中</span><span><i style="background:var(--band1)"></i>8割（80%）がこの中</span><span><i style="background:#8fd1ff"></i>波の一例</span></div>
+<p class="note">同じ台データで2,000回シミュレーションした結果です。帯が広いほど、上にも下にも振れやすいということです。</p>
+</section>
+
+<section class="card how">
+<h2>このナビのしくみ</h2>
+<ol>
+<li><strong>日にち・お店から「最初の見込み」</strong>を決めます。全国のホールデータでは平均設定は約2。5のつく日などの特定日は、大勝ち台が普通の日の約2.3倍出ています。</li>
+<li><strong>前日までの台の状況</strong>を足します。都内約16万台日のデータで「3日連続凹み」は＋、「前日出た台」「角台」は−でした。</li>
+<li><strong>総回転数・BIG・REGから設定を推測</strong>します（ベイズ推定）。REGが多いほど高設定寄りに動きます。</li>
+<li><strong>推測した設定の確率で、次のボーナスまでのゲーム数</strong>を計算します。ジャグラーは毎ゲーム抽選なので「何G目で当たる」と1点では決められません。そのため「半分の確率でここまでに当たる」という形で表示しています。</li>
+<li><strong>総合判定と投資の上限</strong>は、期待機械割と時間帯で決めます。基本はジャグラーの刻流（朝2000円・昼夜1000円、GOGO!36個でもう1000円、0Gからは打たない、ダメなら移動）。台が良いほど上限を上げます。</li>
+<li><strong>差枚の波は、これから打つゲーム数を2,000回シミュレーション</strong>して、真ん中の予想と振れ幅の帯を出しています。</li>
+</ol>
+<p class="note">ボーナス確率・機械割は各機種の公表値・解析値（一部の機種の設定2〜5は目安）、BIG約240枚・REG約96枚で計算。1000円＝約35Gで換算。結果は確率の目安で、勝ちを約束するものではありません。</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="wrap">ジャグラーの刻　当たり予想ナビ（2026年12月版）</footer>
+
+<script>
+{
+// [名前, [[BIG分母, REG分母, 機械割%] x 設定1..6]]
+const M=[
+["マイジャグラーV / Ⅵ",[[273.1,409.6,97.0],[270.8,385.5,98.0],[266.4,336.1,99.9],[254.0,290.0,102.8],[240.1,268.6,105.3],[229.1,229.1,109.4]]],
+["アイムジャグラーEX / ネオアイム",[[273.1,439.8,97.0],[269.7,399.6,98.0],[269.7,331.0,99.5],[259.0,315.1,101.1],[259.0,255.0,103.3],[255.0,255.0,105.5]]],
+["ファンキージャグラー2",[[266.4,439.8,97.0],[259.0,407.1,98.5],[256.0,366.1,99.8],[249.2,322.8,102.0],[240.1,299.3,104.3],[219.9,262.1,109.0]]],
+["ハッピージャグラーV III",[[273.1,397.2,97.0],[270.8,362.1,98.1],[263.2,332.7,99.9],[254.0,300.6,102.9],[239.2,273.1,105.8],[226.0,256.4,108.4]]],
+["ゴーゴージャグラー3",[[259.0,354.2,97.2],[258.0,332.7,98.2],[257.0,306.2,99.4],[254.0,268.6,101.6],[247.3,247.3,103.8],[234.9,234.9,106.5]]],
+["ジャグラーガールズSS",[[273.1,381.0,97.0],[270.8,350.5,97.9],[260.1,316.6,99.9],[250.1,281.3,102.1],[243.6,270.8,104.5],[226.0,252.1,107.5]]],
+["ミスタージャグラー",[[268.6,374.5,97.0],[267.5,354.2,98.0],[260.1,331.0,99.8],[249.2,291.3,102.7],[240.9,257.0,105.5],[237.4,237.4,107.3]]],
+["ウルトラミラクルジャグラー",[[267.5,425.6,97.0],[261.1,402.1,98.1],[256.0,350.5,99.8],[242.7,322.8,102.7],[233.2,297.9,105.3],[216.3,277.7,108.1]]]
+];
+const P={weak:[45,40,10,3,1,1],A:[30,44,16,6,2,2],B:[20,35,17,16,6,6],C:[12,25,18,25,10,10]};
+const mix=(x,y,t)=>x.map((v,i)=>v*(1-t)+y[i]*t);
+const BIGPAY=240,REGPAY=96,G_PER_1000=35;
+const $=id=>document.getElementById(id);
+const num=id=>{const v=$(id).value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−ー－]/g,'-').replace(/[^0-9-]/g,'');return v===''||v==='-'?null:parseInt(v,10)};
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const sg=n=>(n>=0?'+':'−')+fmt(Math.abs(n));
+const W=['日','月','火','水','木','金','土'];
+
+$('mach').innerHTML=M.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join('');
+const ids=['date','kind','shop','mach','g','h','b','r','d','plan','myday','now','close','p1','p2','p3','kado','others','regs','recent'];
+const HIST={none:[1,'分からない'],flat:[1,'目立った凹み・出玉なし'],d3:[1.5,'3日連続で凹み'],big:[1.4,'前日に大きく凹み'],d1:[1,'前日だけ少し凹み'],up:[.85,'前日・前々日に出ていた']};
+const G_PER_HOUR=700;
+const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+try{const s=JSON.parse(localStorage.getItem('jgnavi')||'{}');ids.forEach(k=>{if(s[k]!==undefined){if($(k).type==='checkbox')$(k).checked=s[k];else $(k).value=s[k]}})}catch(e){}
+$('date').value=today(); // 日付・時刻はいつも今から
+{const t=new Date();$('now').value=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
+const mins=v=>{const [a,b]=(v||'0:0').split(':').map(Number);return a*60+b};
+const hiOf=p=>p[3]+p[4]+p[5];
+function histKey(){const v=['p1','p2','p3'].map(num);
+ if(v[0]===null)return 'none';
+ if(v[1]!==null&&v[2]!==null&&v[0]<0&&v[1]<0&&v[2]<0)return 'd3';
+ if(v[0]<=-1000)return 'big';
+ if(v[0]<0)return 'd1';
+ if(v[0]>=500||(v[1]!==null&&v[0]+v[1]>=1000))return 'up';
+ return 'flat'}
+const EXTRA=[['others',1.35,'同じ機種のほかの台も好調'],['regs',1.15,'朝から常連さんが多い'],['recent',1.2,'最近の特定日に高設定っぽい台']];
+function adjust(p){let f=HIST[histKey()][0]*($('kado').checked?.85:1);EXTRA.forEach(([k,m])=>{if($(k).checked)f*=m});const q=p.map((v,i)=>i>=3?v*f:v);const t=q.reduce((a,b)=>a+b,0);return q.map(v=>v/t)}
+
+function dayInfo(){
+ const v=$('date').value;let y,m,d;
+ if(v){[y,m,d]=v.split('-').map(Number)}else{const t=new Date();y=t.getFullYear();m=t.getMonth()+1;d=t.getDate()}
+ const w=new Date(y,m-1,d).getDay();
+ const tags=[];
+ if(m===5&&d===5)tags.push('ジャグラーの日');
+ if(d%10===5)tags.push('5のつく日');
+ if(d===11||d===22||m===d)tags.push('ゾロ目');
+ const wk=w===0||w===6;
+ let auto=tags.length?'event':wk?'weekend':'normal';
+ return {label:`${m}月${d}日(${W[w]})`,tags,wk,auto};
+}
+function prior(){
+ const di=dayInfo();let k=$('kind').value;if(k==='auto')k=di.auto;
+ if($('myday').checked)k='event';
+ const s=$('shop').value;let p;
+ if(s==='normal')p=k==='event'?P.B:k==='weekend'?mix(P.A,P.B,.3):P.A;
+ else if(s==='strong')p=k==='event'?P.C:k==='weekend'?mix(P.A,P.B,.7):mix(P.A,P.B,.5);
+ else p=k==='event'?mix(P.A,P.B,.5):k==='weekend'?mix(P.weak,P.A,.5):P.weak;
+ const t=p.reduce((a,b)=>a+b,0);
+ const names={normal:'普通の日',weekend:'週末',event:'特定日'};
+ return {p:p.map(v=>v/t),kind:k,kname:names[k],di};
+}
+function posterior(pr,mach,G,B,R){
+ const L=M[mach][1].map((s,i)=>{const pb=1/s[0],pr2=1/s[1];return Math.log(pr[i])+B*Math.log(pb)+R*Math.log(pr2)+(G-B-R)*Math.log(1-pb-pr2)});
+ const mx=Math.max(...L);const e=L.map(v=>Math.exp(v-mx));const t=e.reduce((a,b)=>a+b,0);return e.map(v=>v/t);
+}
+function hitCdf(w,ps,n){let s=0;for(let i=0;i<6;i++)s+=w[i]*(1-Math.pow(1-ps[i],n));return s}
+function quant(w,ps,q){let lo=0,hi=1;while(hitCdf(w,ps,hi)<q&&hi<20000)hi*=2;while(hi-lo>1){const m=(lo+hi)>>1;if(hitCdf(w,ps,m)>=q)hi=m;else lo=m}return hi}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function simulate(w,mach,N,start,seed){
+ const S=M[mach][1],rnd=rng(seed),PATHS=2000,STEPS=100,step=N/STEPS;
+ const cw=[];w.reduce((a,v,i)=>(cw[i]=a+v),0);
+ const per=S.map(s=>{const pb=1/s[0],pr=1/s[1];const small=3*s[2]/100-BIGPAY*pb-REGPAY*pr;return {pb,pr,drift:small-3}});
+ const cols=Array.from({length:STEPS+1},()=>new Float32Array(PATHS));const ex=[];
+ for(let p=0;p<PATHS;p++){
+  const u=rnd();let si=0;while(si<5&&u>cw[si])si++;
+  const c=per[si];let x=start,k=1,path=[start];cols[0][p]=start;
+  for(let gme=1;gme<=N;gme++){const v=rnd();x+=c.drift;if(v<c.pb)x+=BIGPAY;else if(v<c.pb+c.pr)x+=REGPAY;
+   while(k<=STEPS&&gme>=Math.round(k*step)){cols[k][p]=x;if(p<3)path.push(x);k++}}
+  if(p<3)ex.push(path);
+ }
+ const qs=[.1,.25,.5,.75,.9];
+ const band=cols.map(c=>{const a=Array.from(c).sort((x,y)=>x-y);return qs.map(q=>a[Math.min(PATHS-1,Math.floor(q*PATHS))])});
+ const fin=cols[STEPS];let win=0,sum=0;for(const v of fin){if(v>start)win++;sum+=v}
+ return {band,ex,step,win:win/PATHS,mean:sum/PATHS};
+}
+
+let last=null;
+function run(){
+ const G=+$('g').value||0,B=+$('b').value||0,R=+$('r').value||0,H=+$('h').value||0,D=num('d')||0,mach=+$('mach').value;
+ const nowM=mins($('now').value);let closeM=mins($('close').value);if(closeM<=nowM-120)closeM+=1440;
+ const leftG=Math.max(0,Math.min(Math.round((closeM-nowM)/60*G_PER_HOUR),9000-G));
+ const N=$('plan').value==='close'?Math.max(100,Math.round(leftG/10)*10):+$('plan').value;
+ const s={};ids.forEach(k=>s[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem('jgnavi',JSON.stringify(s))}catch(e){}
+ const pr=prior();const di=pr.di;
+ $('daynote').textContent=`${di.label}　${di.tags.length?di.tags.join('・'):di.wk?'週末':'普通の日'}${$('kind').value==='auto'?' として計算':''}`;
+ let err='';
+ if(G<0||B<0||R<0||H<0)err='マイナスの数字は入れられません。';
+ else if(B+R>G)err='BIGとREGの合計が総回転数より多くなっています。';
+ else if(H>G)err='ハマりゲーム数が総回転数より多くなっています。';
+ else if(G>15000)err='総回転数が大きすぎます（15,000Gまで）。';
+ $('err').textContent=err;if(err)return;
+ const pa=adjust(pr.p);
+ const w=posterior(pa,mach,G,B,R);
+ const S=M[mach][1],ps=S.map(s=>1/s[0]+1/s[1]);
+ // ---- 総合判定 ----
+ const er=w.reduce((a,v,i)=>a+v*S[i][2],0);
+ const hr=Math.floor(nowM/60)%24,zone=hr<12?'朝':hr<17?'昼':'夜';
+ const base=zone==='朝'?2000:1000;
+ let verdict,money,msg;
+ if(er>=102){verdict='かなり狙い目';money=5000;msg='高設定の可能性がしっかりあります。投資上限までは腰を据えて。'}
+ else if(er>=100){verdict='狙い目';money=base*2;msg='平均より良い台です。少し多めに試してOK。'}
+ else if(er>=98.6){verdict='少額で様子見';money=base;msg='ジャグラーの刻流の基本どおり、少額で試してダメなら移動。'}
+ else{verdict='見送り寄り';money=1000;msg='低設定の可能性が高めです。打つなら1000円で見切り、ほかの台を探すのがおすすめ。'}
+ const notes=[];
+ if(G===0){verdict='データ待ち';money=0;msg='0Gの台からは打たない（ジャグラーの刻流）。データが出てから判断しましょう。'}
+ if(leftG<300&&money>1000){money=1000;notes.push('閉店が近いので投資は控えめに')}
+ const hamOk=zone==='朝'?(H>=100&&H<=200):H<=200;
+ $('vBig').textContent=verdict;
+ $('vMoney').textContent=money?`${fmt(money)}円まで`:'打たない';
+ $('vMoneySub').textContent=money?`（約${fmt(money/1000*G_PER_1000)}G）当たらなければ移動`:'';
+ $('vText').textContent=msg+(money&&zone!=='朝'&&verdict!=='見送り寄り'?' GOGO!ランプ36個まで来たら、もう1000円が目安。':'')+' ボーナスを引けたら、数字を入れ直してもう一度判定してください。'+(notes.length?'（'+notes.join('・')+'）':'');
+ const h0=hiOf(P.A)/100,h1=hiOf(pr.p),h2=hiOf(pa),h3=hiOf(w);
+ const pc=v=>Math.round(v*100)+'%';
+ const ex=EXTRA.filter(([k])=>$(k).checked).map(e=>e[2]);
+ const why=[];
+ // お店・日
+ let dayTxt=`${di.label}は${pr.kind==='event'&&di.tags.length?di.tags.join('・')+'の':''}${pr.kname}`;
+ if(pr.kind==='event')dayTxt+=`です。全国データ（みんレポ12月）では、5のつく日は大勝ち台が普通の日の約2.3倍出ていて、特定日は店が設定を入れやすい日`;
+ else if(pr.kind==='weekend')dayTxt+=`で、全国データでは平日よりやや強め`;
+ else dayTxt+=`で、全国平均（平均設定 約2、高設定は1割前後）に近い日`;
+ why.push(`${dayTxt}です。「${$('shop').selectedOptions[0].text}」と合わせると、台を見る前の設定4以上の見込みは${pc(h1)}（全国平均${pc(h0)}）。`);
+ // 前日まで
+ const hv=histKey();
+ const HW={d3:'都内25店・約16万台日の検証で、3日連続で凹んだ台は平均より＋36枚と、データ上いちばん根拠のある狙い目です。',big:'前日に−1000枚ほど凹んだ台は、翌日に設定4以上だった割合が平均の約2倍だったホールデータがあります（店による）。',d1:'前日だけの凹みは、ホールデータ上ほぼ効果がない（＋2枚）ため、評価は変えていません。',up:'前日・前々日に出ていた台は、都内データでは翌日に平均よりやや不利（−10〜17枚）でした。'};
+ if(HW[hv])why.push(HW[hv]);
+ if($('kado').checked)why.push('角台は「入れやすい」と言われますが、都内データでは平均より−21枚だったので少し下げています。');
+ if($('others').checked)why.push('同じ機種のほかの台も数字が良いときは、店が今日その機種に設定を入れている可能性が高く、昼に「合算1/130以上の台が多い店」を探す方法は攻略記事でも紹介されています。');
+ if($('regs').checked)why.push('朝から常連さんが集まる島は、高設定がある店ほど人が集まるという点で攻略誌・経験則が一致しています（データでの裏付けは弱めなので少しだけ上げています）。');
+ if($('recent').checked)why.push('店の癖はよく変わるので、直近の特定日に高設定っぽい台を出しているかが大事です。最近も使っているなら今日も期待できます。');
+ if(HW[hv]||$('kado').checked||ex.length)why.push(`これで見込みは${pc(h2)}。`);
+ // 台データ
+ if(G>0){
+  const closest=(rate,idx)=>{let bi=0,bd=Infinity;S.forEach((s,i)=>{const d=Math.abs(1/s[idx]-rate);if(d<bd){bd=d;bi=i}});return bi+1};
+  const regTxt=R?`REGは1/${(G/R).toFixed(0)}で設定${closest(R/G,1)}の数値（1/${S[closest(R/G,1)-1][1]}）に近く`:'REGがまだ0回で';
+  const bigTxt=B?`BIGは1/${(G/B).toFixed(0)}（設定${closest(B/G,0)}並み）`:'BIGはまだ0回';
+  let sz;
+  if(G<1000)sz=`ただし${fmt(G)}Gはまだ少なく、数字はほとんど当てになりません。お店と日の見込みが中心の判断です。`;
+  else if(G<3000)sz=`ただし${fmt(G)}Gでは、設定1でも4台に1台くらいは高設定っぽく見えるので、過信は禁物です。`;
+  else if(G<5000)sz=`${fmt(G)}GあるのでREGの数字はある程度信用できます。`;
+  else sz=`${fmt(G)}G以上回っているので、数字はかなり信用できます。`;
+  why.push(`台のデータは、${regTxt}、${bigTxt}。設定差が一番大きいのはREGです。${sz}全部まとめると設定4以上の見込みは${pc(h3)}です。`);
+ }
+ // ハマり・時間帯
+ why.push(`今のハマり${fmt(H)}Gは、ジャグラーの刻流の狙い（${zone==='朝'?'朝は100〜200Gの台':'昼・夜は200Gまでの台'}）の${hamOk?'範囲内':'範囲外'}。${zone}の基本投資は${fmt(base)}円で、閉店まで約${fmt(leftG)}G打てます。`);
+ why.push(G===0?'0Gの台はデータがないので、打たずに様子を見るのがジャグラーの刻流です。':`以上から、この台の期待機械割は約${er.toFixed(1)}%。${er>=100?'100%を超えているので':'100%に届かないので'}「${verdict}」とし、投資は${money?fmt(money)+'円まで':'しない'}が目安です。`);
+ $('vWhy').replaceChildren(...why.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+ const dl=(a,b)=>{const d=Math.round((b-a)*100);return d>0?`<em class="up">＋${d}%</em>`:d<0?`<em class="dn">−${-d}%</em>`:`<em class="eq">±0</em>`};
+ const ht=HIST[histKey()][1]+($('kado').checked?'・角台':'');
+ $('factors').innerHTML=[
+  [`全国平均（平均設定 約2）`,`<em class="eq">${Math.round(h0*100)}%</em>`],
+  [`お店・日：${$('shop').selectedOptions[0].text}・${pr.kname}`,dl(h0,h1)],
+  [`前日まで・今日のようす：${ht}${ex.length?'・'+ex.join('・'):''}`,dl(h1,h2)],
+  [`台のデータ：${fmt(G)}G BIG${B} REG${R}`,dl(h2,h3)],
+  [`<b>設定4以上の見込み（全部まとめて）</b>`,`<em style="color:var(--gold)">${Math.round(h3*100)}%</em>`],
+  [`この台の期待機械割`,`<em>${er.toFixed(1)}%</em>`],
+  [`時間帯：${zone}（閉店まで約${fmt(leftG)}G）`,`<em class="eq">基本 ${fmt(base)}円</em>`],
+  [`今のハマり${fmt(H)}G：ジャグラーの刻流の狙い（${zone==='朝'?'100〜200G':'200Gまで'}）`,hamOk?'<em class="up">範囲内</em>':'<em class="dn">範囲外</em>']
+ ].map(([a,b])=>`<div class="fac"><span>${a}</span>${b}</div>`).join('');
+ const q50=quant(w,ps,.5),q30=quant(w,ps,.3),q80=quant(w,ps,.8),q90=quant(w,ps,.9);
+ $('heroBig').innerHTML=`ハマり${fmt(H+q50)}G<small> までに50%</small>`;
+ $('heroSub').textContent=`今のハマり${fmt(H)}Gから あと${fmt(q50)}G（約${fmt(q50/G_PER_1000*1000)}円分）で、半分の確率でボーナスが来る計算です。`;
+ const rows=[[30,q30],[50,q50],[80,q80],[90,q90]];
+ $('qs').innerHTML=rows.map(([p,n])=>`<div class="q"><span>${p}%の確率</span><div class="bar"><i style="width:${Math.max(4,Math.min(100,n/q90*100))}%"></i></div><b>ハマり${fmt(H+n)}G</b></div>`).join('');
+ let pB=0;for(let i=0;i<6;i++)pB+=w[i]*(1/S[i][0])/ps[i];
+ const avgHit=1/w.reduce((a,v,i)=>a+v*ps[i],0);
+ $('chips').innerHTML=`<span class="chip">次がBIGの確率 <b>${Math.round(pB*100)}%</b></span><span class="chip">次がREGの確率 <b>${100-Math.round(pB*100)}%</b></span><span class="chip">この台の推定合算 <b>1/${avgHit.toFixed(1)}</b></span><span class="chip">200G以内に来る確率 <b>${Math.round(hitCdf(w,ps,200)*100)}%</b></span>`;
+ const hi=w[3]+w[4]+w[5],hi0=pa[3]+pa[4]+pa[5];
+ const ev=w.reduce((a,v,i)=>a+v*(i+1),0);
+ $('setTitle').textContent=`設定4以上の見込み ${Math.round(hi*100)}%（データ前 ${Math.round(hi0*100)}%）`;
+ const mxw=Math.max(...w,...pa);
+ $('sets').innerHTML=w.map((v,i)=>`<div class="set${i>=3?' hi':''}"><span>設定${i+1}</span><div class="bar"><i style="width:${v/mxw*100}%"></i><u style="width:${pa[i]/mxw*100}%"></u></div><b>${Math.round(v*100)}%</b></div>`).join('')+`<p class="note">${pr.kname}・${$('shop').selectedOptions[0].text}として計算。平均すると設定${ev.toFixed(1)}くらいの台です。合算 実績 ${B+R?'1/'+(G/(B+R)).toFixed(1):'–'}／REG 実績 ${R?'1/'+(G/R).toFixed(0):'–'}</p>`;
+ const seed=[G,B,R,H,D,N,mach,Math.round(hi*1e4)].reduce((a,v)=>Math.imul(a^v,2654435761)>>>0,7);
+ const sim=simulate(w,mach,N,D,seed);
+ $('waveTitle').textContent=`これから${fmt(N)}G打った時の差枚の波（予想）`;
+ const fm=sim.band[sim.band.length-1];
+ $('kpi').innerHTML=`<div><span>${fmt(N)}G後の真ん中の予想</span><strong>${sg(fm[2])}枚</strong></div><div><span>今より増えている確率</span><strong>${Math.round(sim.win*100)}%</strong></div><div><span>8割がこの範囲</span><strong style="font-size:18px">${sg(fm[0])}〜${sg(fm[4])}枚</strong></div>`;
+ last={sim,G,N,D};draw();
+}
+
+const svg=$('chart'),tip=$('tip');
+function draw(){
+ if(!last)return;const {sim,G,N,D}=last;
+ const Wd=svg.clientWidth||600,Ht=svg.clientHeight||320,L=52,Rm=12,T=14,Bm=34;
+ const band=sim.band;let lo=Infinity,hi=-Infinity;
+ band.forEach(b=>{lo=Math.min(lo,b[0]);hi=Math.max(hi,b[4])});sim.ex.forEach(p=>p.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}));
+ lo=Math.min(lo,D);hi=Math.max(hi,D);const pad=(hi-lo)*.08||100;lo-=pad;hi+=pad;
+ const X=i=>L+(Wd-L-Rm)*i/(band.length-1),Y=v=>T+(Ht-T-Bm)*(hi-v)/(hi-lo);
+ const area=(a,b)=>band.map((q,i)=>`${X(i)},${Y(q[a])}`).join(' ')+' '+band.map((q,i)=>`${X(i)},${Y(q[b])}`).reverse().join(' ');
+ const st=[1,2,5][0];const raw=(hi-lo)/5,mag=Math.pow(10,Math.floor(Math.log10(raw)));const tk=[1,2,5,10].map(m=>m*mag).find(v=>v>=raw);
+ let grid='';for(let v=Math.ceil(lo/tk)*tk;v<=hi;v+=tk)grid+=`<line x1="${L}" x2="${Wd-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#8a8296':'#2a2433'}" stroke-width="${v===0?1.5:1}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#a9a1b8">${v>0?'+':''}${fmt(v)}</text>`;
+ let xt='';for(let i=0;i<=4;i++){const k=i*25;xt+=`<text x="${X(k)}" y="${Ht-12}" text-anchor="${i===0?'start':i===4?'end':'middle'}" font-size="12" fill="#a9a1b8">${fmt(G+k*sim.step)}G</text>`}
+ const ex=sim.ex.map(p=>`<polyline points="${p.map((v,i)=>`${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="#8fd1ff" stroke-opacity=".5" stroke-width="1.2"/>`).join('');
+ svg.innerHTML=grid+`<polygon points="${area(0,4)}" fill="rgba(255,216,74,.18)"/><polygon points="${area(1,3)}" fill="rgba(255,216,74,.36)"/>`+ex+`<polyline points="${band.map((q,i)=>`${X(i)},${Y(q[2])}`).join(' ')}" fill="none" stroke="#ffd84a" stroke-width="2.5"/>`+xt+`<line id="cx" y1="${T}" y2="${Ht-Bm}" stroke="#fff" stroke-opacity=".6" visibility="hidden"/><circle id="cd" r="5" fill="#ffd84a" stroke="#0c0a14" stroke-width="2" visibility="hidden"/><text x="${L+4}" y="${T+12}" font-size="12" fill="#a9a1b8">差枚（枚）</text>`;
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect();const x=e.clientX-r.left;const i=Math.max(0,Math.min(band.length-1,Math.round((x-L)/(Wd-L-Rm)*(band.length-1))));const q=band[i];
+  const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('visibility','visible');cd.setAttribute('cx',X(i));cd.setAttribute('cy',Y(q[2]));cd.setAttribute('visibility','visible');
+  tip.style.display='block';tip.innerHTML=`<b>${fmt(G+i*sim.step)}G（あと${fmt(i*sim.step)}G）</b><br>真ん中の予想 ${sg(q[2])}枚<br>半分がこの中 ${sg(q[1])}〜${sg(q[3])}<br>8割がこの中 ${sg(q[0])}〜${sg(q[4])}`;
+  const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,X(i)+12),Wd-tw)+'px';tip.style.top='8px'};
+ svg.onpointerleave=()=>{tip.style.display='none';svg.querySelectorAll('#cx,#cd').forEach(n=>n.setAttribute('visibility','hidden'))};
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+let tmr;$('f').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,150)});
+$('f').addEventListener('submit',e=>e.preventDefault());
+document.querySelectorAll('.pm button').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.t);const v=el.value.trim();el.value=v.startsWith('-')?v.slice(1):'-'+(v||'');run()}));
+run();
+}
+</script>
+</body>
+</html>
